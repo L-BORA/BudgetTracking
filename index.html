@@ -1021,6 +1021,7 @@
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
+        padding: 0 10px;
       }
       .pk {
         width: 38px;
@@ -1270,6 +1271,13 @@
           font-size: 1.05rem;
         }
       }
+      #app .app-top .guest-bar {
+        position: absolute;
+        right: 16px;
+        bottom: 12px;
+        max-width: calc(100% - 32px);
+        margin: 0;
+      }
       .guest-bar {
         display: flex;
         align-items: center;
@@ -1452,7 +1460,7 @@
           <a href="#features">Özellikler</a>
           <a href="#steps">Nasıl çalışır?</a>
         </div>
-        <button class="btn" id="navCta" data-open-app>Giriş Yap</button>
+        <button class="btn" id="navCta">Giriş Yap</button>
       </nav>
 
       <header class="hero">
@@ -1601,11 +1609,10 @@
         <div class="chip">
           Kullanılabilir kredi limiti <b data-sum="credit">0</b>
         </div>
-      </div>
-
-      <div class="guest-bar" id="guestBar">
-        <span>Misafir modundasın. Değişiklikler sayfa yenilenince silinir.</span>
-        <button class="btn" id="guestSignIn" type="button">Google ile giriş yap</button>
+        <div class="guest-bar" id="guestBar">
+          <span>Misafir modundasın. Değişiklikler sayfa yenilenince silinir.</span>
+          <button class="btn" id="guestSignIn" type="button">Google ile giriş yap</button>
+        </div>
       </div>
 
       <div class="monthbar" id="monthbar">
@@ -2740,6 +2747,7 @@
         if (!$("qNote").classList.contains("hidden")) $("qNote").focus();
       };
       $("guestSignIn").onclick = signIn;
+      $("navCta").onclick = () => (currentUser ? openApp() : signIn());
       $("qNote").oninput = () => (q.note = $("qNote").value);
       $("recBtn").onclick = () => {
         q.recurring = !q.recurring;
