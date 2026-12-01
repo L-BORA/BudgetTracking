@@ -1609,6 +1609,9 @@
         <div class="chip">
           Kullanılabilir kredi limiti <b data-sum="credit">0</b>
         </div>
+        <div class="guest-bar hidden" id="loadBar">
+          <span>Veriler yükleniyor, lütfen bekle...</span>
+        </div>
         <div class="guest-bar" id="guestBar">
           <span>Misafir modundasın. Değişiklikler sayfa yenilenince silinir.</span>
           <button class="btn" id="guestSignIn" type="button">Google ile giriş yap</button>
@@ -1962,6 +1965,7 @@
 
       // Misafir modu: giriş yapılmadan yapılan değişiklikler
       let guestDirty = false;
+      let cloudLoaded = false; // Bulut verisi sunucudan gelmeden kayıt yapılmaz
       let pendingGuest = null;
       let hadUser = false;
       window.addEventListener("beforeunload", (e) => {
@@ -2127,6 +2131,7 @@
           unsubscribeData();
           unsubscribeData = null;
         }
+        cloudLoaded = false;
         if (user) {
           // Misafirken yapılan değişiklikler varsa girişten sonra hesaba eklenecek
           pendingGuest = guestDirty ? structuredClone(state) : null;
@@ -2148,12 +2153,16 @@
         hadUser = !!user;
         pendingOpen = false;
         updateAuthUI();
+        updateLoadBar();
       });
 
       // Bulut verisini dinler: başka cihazda yapılan değişiklikler anında gelir
       function listenToCloud() {
         unsubscribeData = docRef.onSnapshot(
           (snap) => {
+            // Önbellek boş dönerse bu "veri yok" demek değil; sunucu cevabını bekle
+            if (!snap.exists && snap.metadata.fromCache) return;
+            cloudLoaded = true;
             let next = snap.exists
               ? sanitizeState(snap.data())
               : structuredClone(defaultState);
@@ -2166,14 +2175,19 @@
             state = next;
             // İlk girişte hesap için boş kayıt oluştur ya da misafir verisini kaydet
             if (needSave) docRef.set(state);
+            updateLoadBar();
             render();
           },
           (error) => alert("Veriler yüklenemedi: " + error.message),
         );
       }
 
+      function updateLoadBar() {
+        $("loadBar").classList.toggle("hidden", !(currentUser && !cloudLoaded));
+      }
+
       function saveState() {
-        if (!docRef) return;
+        if (!docRef || !cloudLoaded) return;
         docRef
           .set(state)
           .catch((error) => alert("Kaydedilemedi: " + error.message));
@@ -3099,6 +3113,10 @@
 
       // Kullanıcı bir değişiklik yaptığında: buluta kaydet ve ekranı yenile
       function update() {
+        if (currentUser && !cloudLoaded) {
+          alert("Veriler henüz yüklenmedi, lütfen birkaç saniye bekle.");
+          return;
+        }
         if (!currentUser) guestDirty = true;
         saveState();
         render();
